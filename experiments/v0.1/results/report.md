@@ -65,7 +65,7 @@ The Ascend field study reports two demanding workloads on a 16-device Ascend 910
 
 The result is not proof that all Ascend deployments have these issues. It is a bounded field study, and the exact model, stack version, and workload matter. However, it is a useful counterweight to claims based only on accelerator count or peak compute.
 
-GitHub evidence shows the vLLM-Ascend hardware plugin is actively maintained, and a separate merged Flash Linear Attention PR implements a tf32x3 affine-chain precision path for long-context context-parallel KDA. These are positive ecosystem signals, but open-source activity and an individual correctness fix do not by themselves establish production maturity.
+GitHub evidence shows the vLLM-Ascend hardware plugin is actively maintained; its README lists v0.30.0.post2 in December 2026 and v0.30.0 in October 2026. A separate merged Flash Linear Attention PR implements a tf32x3 affine-chain precision path for long-context context-parallel KDA. These are positive ecosystem signals, but release activity and an individual correctness fix do not by themselves establish production maturity.
 
 ### 5. AI Infra hiring is concentrating around systems-level inference skills
 
