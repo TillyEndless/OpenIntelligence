@@ -1,0 +1,39 @@
+{
+  "session_id": "OI-2026-12-10-001",
+  "question": "What changed from 2026-06-13 through 2026-12-10 in China's AI infrastructure market across domestic GPU procurement/deployment, inference infrastructure, and hiring demand?",
+  "time_scope": {
+    "start": "2026-06-13",
+    "end": "2026-12-10"
+  },
+  "started_at": "2026-12-10T18:03:00+08:00",
+  "finished_at": "2026-12-10T18:15:07+08:00",
+  "rounds_completed": 1,
+  "max_rounds": 5,
+  "queries_executed": 9,
+  "deep_reads": 19,
+  "source_records": 24,
+  "claim_records": 20,
+  "evidence_records": 34,
+  "platforms": {
+    "google": "success",
+    "reddit": "partial",
+    "x": "partial",
+    "hacker_news": "success",
+    "github": "success",
+    "arxiv": "success",
+    "xiaohongshu": "partial",
+    "zhihu": "partial",
+    "quora": "blocked"
+  },
+  "manual_baseline": {
+    "status": "pending",
+    "planned_minutes": 45
+  },
+  "notes": [
+    "First pass only; remaining budget reserved for targeted follow-up.",
+    "X result is an archive mirror of the same Z.ai blog, not independent evidence.",
+    "Reddit and Zhihu AI summaries are not treated as verified primary evidence.",
+    "No Quora content accessed.",
+    "No direct official MIIT statistical release was located in this pass."
+  ]
+}
