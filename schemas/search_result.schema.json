@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SearchResult",
+  "type": "object",
+  "required": [
+    "source_id",
+    "platform",
+    "query_id",
+    "url",
+    "access_status"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "enum": [
+        "google",
+        "reddit",
+        "x",
+        "hacker_news",
+        "github",
+        "arxiv",
+        "xiaohongshu",
+        "zhihu",
+        "quora"
+      ]
+    },
+    "query_id": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "author": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "published_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "snippet": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "access_status": {
+      "enum": [
+        "metadata_only",
+        "snippet_only",
+        "partial_text_read",
+        "full_text_read",
+        "blocked",
+        "auth_required"
+      ]
+    },
+    "independence_group": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "engagement": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

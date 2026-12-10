@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ResearchReport",
+  "type": "object",
+  "required": [
+    "session_id",
+    "question",
+    "time_scope",
+    "executive_summary",
+    "findings",
+    "coverage",
+    "limitations"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
+    "time_scope": {
+      "type": "string"
+    },
+    "executive_summary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "coverage": {
+      "type": "object"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unresolved_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

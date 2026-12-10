@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence",
+  "type": "object",
+  "required": [
+    "evidence_id",
+    "claim_id",
+    "source_id",
+    "stance"
+  ],
+  "properties": {
+    "evidence_id": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string"
+    },
+    "stance": {
+      "enum": [
+        "supports",
+        "contradicts",
+        "contextualizes",
+        "neutral"
+      ]
+    },
+    "excerpt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reasoning": {
+      "type": "string"
+    },
+    "source_quality": {
+      "enum": [
+        "primary",
+        "official",
+        "first_hand",
+        "secondary",
+        "anecdotal",
+        "unknown"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

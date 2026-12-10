@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+run-data/
+experiments/**/raw_private/

@@ -1,0 +1,13 @@
+version: 1
+depth: deep
+max_rounds: 5
+max_queries_per_round: 15
+max_deep_reads: 30
+min_distinct_platforms_with_results: 5
+early_stop:
+  no_new_signal_rounds: 2
+  meaningful_signal_types: [independent_evidence, high_value_entity, new_event, material_contradiction]
+report:
+  require_url_for_material_claim: true
+  require_counter_search_for_material_claim: true
+  include_query_ledger: true

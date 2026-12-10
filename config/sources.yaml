@@ -1,0 +1,15 @@
+version: 1
+sources:
+  google: {enabled: true, mode: web_search, coverage_note: General web index is incomplete.}
+  reddit: {enabled: true, mode: authorized_search_or_public_pages, coverage_note: Respect API terms, rate limits, deletion, retention.}
+  x: {enabled: true, mode: authorized_search_or_public_pages, coverage_note: Search window and API access depend on entitlement.}
+  hacker_news: {enabled: true, mode: official_firebase_api_or_public_pages}
+  github: {enabled: true, mode: official_api_or_connected_github_search}
+  arxiv: {enabled: true, mode: official_api_or_search}
+  xiaohongshu: {enabled: true, mode: indexed_web_results_or_user_shared_urls, coverage_note: No assumption of unrestricted official search API.}
+  zhihu: {enabled: true, mode: indexed_web_results_or_user_shared_urls}
+  quora: {enabled: true, mode: indexed_web_results_or_user_shared_urls}
+common:
+  statuses: [success, partial, empty, blocked, auth_required, unsupported, error]
+  persist_raw_content_only_when_permitted: true
+  preserve_original_url: true
