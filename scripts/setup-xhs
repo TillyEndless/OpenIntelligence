@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+
+PYTHON_BIN="${PYTHON:-}"
+if [ -z "$PYTHON_BIN" ]; then
+  for candidate in python3.11 python3.12 python3.13 python3; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      PYTHON_BIN="$candidate"
+      break
+    fi
+  done
+fi
+
+if [ -z "$PYTHON_BIN" ] || ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+  echo "Python 3.10+ is required. Install Python 3.11 and retry." >&2
+  exit 1
+fi
+
+"$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else "Python 3.10+ is required")'
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js is required by the upstream Spider_XHS signing runtime." >&2
+  echo "Install Node.js 18+ and retry." >&2
+  exit 1
+fi
+
+if [ ! -f third_party/Spider_XHS/apis/xhs_pc_apis.py ]; then
+  git submodule update --init --recursive
+fi
+
+if [ ! -f third_party/Spider_XHS/apis/xhs_pc_apis.py ]; then
+  echo "Spider_XHS submodule is missing. Check Git access and retry." >&2
+  exit 1
+fi
+
+if [ ! -x .venv/bin/python ]; then
+  "$PYTHON_BIN" -m venv .venv
+fi
+
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r integrations/xiaohongshu/requirements.txt
+
+if [ ! -f .env ]; then
+  cp .env.example .env
+  chmod 600 .env
+fi
+
+echo
+echo "Setup complete."
+echo "1. Run: ./scripts/xhs set-cookie"
+echo "2. Check: ./scripts/xhs status"
+echo "3. Configure your MCP client using docs/xiaohongshu_mcp_setup.md"

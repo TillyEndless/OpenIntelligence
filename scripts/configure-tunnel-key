@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Securely save the OpenAI Tunnel Runtime API key without echoing it."""
+from getpass import getpass
+from pathlib import Path
+import os
+import tempfile
+
+target = Path.home() / ".config/tunnel-client/open-intelligence/runtime.key"
+target.parent.mkdir(parents=True, exist_ok=True)
+os.chmod(target.parent, 0o700)
+
+key = getpass("Paste OpenAI Runtime API Key (input hidden): ").strip()
+if not key:
+    raise SystemExit("No key entered; nothing saved.")
+if any(ch.isspace() for ch in key):
+    raise SystemExit("The key contains whitespace; nothing saved.")
+
+fd, temp_name = tempfile.mkstemp(prefix=".runtime-key-", dir=target.parent)
+try:
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key)
+        f.write("\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temp_name, target)
+    os.chmod(target, 0o600)
+except Exception:
+    try:
+        os.unlink(temp_name)
+    except FileNotFoundError:
+        pass
+    raise
+
+print(f"Runtime key saved securely: {target}")
+print("Permissions: 600. Secret value was not displayed.")

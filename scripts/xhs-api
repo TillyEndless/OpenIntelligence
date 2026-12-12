@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+exec "$ROOT/.venv/bin/python" -m uvicorn api_server:app --host "${OI_HOST:-127.0.0.1}" --port "${OI_PORT:-8000}" --proxy-headers

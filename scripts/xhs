@@ -1,0 +1,10 @@
+#!/bin/sh
+# Open Intelligence Xiaohongshu CLI
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+PYTHON="$ROOT/.venv/bin/python"
+if [ ! -x "$PYTHON" ]; then
+  echo "Project virtualenv not found. Create it with Python 3.10+ and install integrations/xiaohongshu/requirements.txt." >&2
+  exit 1
+fi
+cd "$ROOT"
+exec "$PYTHON" -m integrations.xiaohongshu.cli "$@"

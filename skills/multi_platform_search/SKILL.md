@@ -5,6 +5,7 @@ description: Search configured platforms and preserve per-platform coverage and 
 # Multi-platform Search
 1. Execute planned queries using available authorized tools.
 2. Keep platform results and status separate.
+2a. If the Open Intelligence MCP connector is available, call research_search(source, query, limit) for each registered source; currently Xiaohongshu is the only registered native connector. Use public web search or other authorized tools for remaining sources and record their actual access status.
 3. Log query, round, timestamp, result count, and errors.
 4. Normalize URLs and retain original URLs.
 5. Mark metadata-only, snippet-only, partial, or full-text-read.

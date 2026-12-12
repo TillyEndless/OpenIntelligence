@@ -1,19 +1,137 @@
 # Open Intelligence
 
-ChatGPT-native deep-research harness for cross-platform intelligence discovery, reading, verification, and memory.
+A self-hostable social-media research MCP. The current production connector is **Xiaohongshu (小红书)**; the connector interface is designed so additional platforms can be added without changing the MCP deployment workflow.
 
-## V0.1
-- Product: ChatGPT Project + reusable protocol and Skills.
-- Sources: Google, Reddit, X, Hacker News, GitHub, arXiv, Xiaohongshu, Zhihu, Quora.
-- Depth: adaptive 3–5 rounds with bounded budgets.
-- Outputs: query/source ledger, claims/evidence, entity leads, cited report.
+- Local MCP over stdio for Codex, Claude Desktop, Cursor, and other MCP clients.
+- Optional authenticated Streamable HTTP API for remote MCP clients.
+- Search, note reading, creator search/profile/posts, bounded comments/replies, and a local SQLite research ledger.
+- Credentials stay on the user's machine. Each user supplies their own Cookie from a normally authenticated session.
 
-This version does not claim universal platform access, unrestricted scraping, or background monitoring. Unsupported/auth-gated sources are reported explicitly.
+> Platform coverage is explicit: this release implements Xiaohongshu only. Other platforms are not advertised as working until their adapters are implemented and tested.
 
-## Start
-1. Read `AGENTS.md`.
-2. Load `instructions/master_prompt.md` and `instructions/research_protocol.md` into a ChatGPT Project.
-3. Use the seven `skills/*/SKILL.md` playbooks.
-4. Run `experiments/v0.1/experiment_protocol.md`.
+## Quick start (macOS / Linux)
 
-Evidence before narrative; independent sources before source counts; every material finding must trace to original URLs.
+### 1. Clone the repository and its upstream dependency
+
+```bash
+git clone --recurse-submodules https://github.com/TillyEndless/OpenIntelligence.git
+cd OpenIntelligence
+```
+
+If you already cloned without submodules:
+
+```bash
+git submodule update --init --recursive
+```
+
+### 2. Install the local connector
+
+Requires Python 3.10+ (Python 3.11 recommended), Node.js (for the upstream signing runtime), and Git.
+
+```bash
+./scripts/setup-xhs
+```
+
+The script creates an isolated `.venv`, installs the pinned connector dependencies, initializes the upstream Spider_XHS submodule, and creates a private `.env` from the example if one does not exist.
+
+### 3. Add your own Xiaohongshu Cookie
+
+Sign in to Xiaohongshu normally in your browser. Then run:
+
+```bash
+./scripts/xhs set-cookie
+./scripts/xhs status
+```
+
+Cookie input is hidden. The CLI checks for the required `a1` and `web_session` fields and writes `.env` with owner-only permissions (`0600`). Never share or commit this file.
+
+### 4. Connect your MCP client
+
+Start the server manually to verify the installation:
+
+```bash
+./scripts/xhs-mcp
+```
+
+This is an MCP stdio process; an MCP client should launch it. Do not type shell commands into its terminal.
+
+**Codex** — add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.open-intelligence-xhs]
+command = "/absolute/path/to/OpenIntelligence/scripts/xhs-mcp"
+args = []
+```
+
+**Claude Desktop / JSON MCP clients** — add to the client's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "open-intelligence-xhs": {
+      "command": "/absolute/path/to/OpenIntelligence/scripts/xhs-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Replace the example path with the absolute path on your computer, then restart the MCP client. Do not put Cookie values in the MCP configuration.
+
+## Available MCP tools
+
+| Tool | Purpose |
+|---|---|
+| `xhs_search_notes` | Search public notes by keyword; supports bounded pagination |
+| `xhs_search_users` | Search public creator profiles |
+| `xhs_fetch_note` | Read a note's detail page |
+| `xhs_fetch_comments` | Fetch bounded comments and replies |
+| `xhs_fetch_user_profile` | Read a public creator profile |
+| `xhs_fetch_user_notes` | Fetch a bounded set of creator notes |
+| `xhs_collect_search` | Search and persist results/details/comments |
+| `xhs_collect_user` | Collect a creator profile and recent notes |
+| `xhs_ledger_stats` | Inspect local collection counts |
+
+## Useful CLI commands
+
+```bash
+./scripts/xhs --help
+./scripts/xhs collect-search --query "AI Infra" --limit 20
+./scripts/xhs search-users --query "AI Infra" --limit 10
+./scripts/xhs collect-user --url "https://www.xiaohongshu.com/user/profile/..."
+./scripts/xhs stats
+./scripts/xhs runs
+./scripts/xhs export --output xhs-export.jsonl
+```
+
+The local SQLite ledger defaults to `data/xiaohongshu.sqlite3`; it is private local state and is Git-ignored. Media URLs/metadata are indexed, but media files are not downloaded automatically.
+
+## Optional remote MCP (Streamable HTTP)
+
+For clients that cannot launch a local process, the repository also includes an authenticated HTTP service:
+
+```bash
+cp .env.example .env
+chmod 600 .env
+# Set XHS_COOKIE and a random OPEN_INTELLIGENCE_API_TOKEN (at least 32 characters).
+docker compose up --build -d
+```
+
+The service binds to `127.0.0.1:8000` by default. Put it behind your own HTTPS reverse proxy or tunnel before exposing it remotely. Keep the API token and Cookie private; do not expose the service directly to the public internet without TLS and authentication. See [Remote service deployment](docs/remote_service.md).
+
+## Safety, privacy, and platform limits
+
+- Uses a Cookie supplied by the user from a normally authenticated session.
+- Does not automate QR/SMS login, defeat CAPTCHA, or bypass security challenges.
+- Requests are sequential and bounded; do not increase request rates to evade platform controls.
+- Unofficial web endpoints can change or stop working at any time.
+- Respect Xiaohongshu's terms, applicable law, privacy, and data-retention requirements. Only access content you are authorized to view.
+- The local database stores normalized metadata and content you explicitly collect. Keep it private and delete it when no longer needed.
+
+## Development
+
+```bash
+.venv/bin/python -m unittest discover -s tests -p 'test_xiaohongshu_*.py' -v
+```
+
+See [connector details](integrations/xiaohongshu/README.md), [local MCP setup](docs/xiaohongshu_mcp_setup.md), and [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,9 @@
+PyExecJS
+requests
+curl_cffi==0.15.0
+loguru
+python-dotenv
+retry
+aiohttp
+mcp>=1.0,<2
+uvicorn[standard]>=0.30,<1

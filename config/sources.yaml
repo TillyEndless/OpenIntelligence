@@ -6,7 +6,7 @@ sources:
   hacker_news: {enabled: true, mode: official_firebase_api_or_public_pages}
   github: {enabled: true, mode: official_api_or_connected_github_search}
   arxiv: {enabled: true, mode: official_api_or_search}
-  xiaohongshu: {enabled: true, mode: indexed_web_results_or_user_shared_urls, coverage_note: No assumption of unrestricted official search API.}
+  xiaohongshu: {enabled: true, mode: registered_adapter_and_remote_mcp, coverage_note: Unofficial PC web endpoints; requires user-supplied authenticated Cookie; no automated login or security-challenge bypass; bounded top-level comments; respect platform terms and rate limits.}
   zhihu: {enabled: true, mode: indexed_web_results_or_user_shared_urls}
   quora: {enabled: true, mode: indexed_web_results_or_user_shared_urls}
 common:

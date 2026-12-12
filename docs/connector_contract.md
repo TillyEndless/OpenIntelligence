@@ -51,5 +51,55 @@ Each result must include source_id, platform, query_id, URL, nullable title/auth
 5. Reddit and X only through authorized access currently available.
 6. Xiaohongshu, Zhihu, Quora via indexed results and user-provided URLs until a compliant, reliable interface is verified.
 
+## Xiaohongshu local adapter (V0.1 integration)
+
+The executable adapter lives in integrations/xiaohongshu/ and uses the upstream
+cv-cat/Spider_XHS repository as a Git submodule in third_party/Spider_XHS.
+
+Supported operations:
+- Search public note results using the PC web search endpoint.
+- Read a note by its HTTPS Xiaohongshu URL.
+- Optionally retrieve a bounded number of top-level comment pages.
+
+Authentication is provided by the user through XHS_COOKIE after normal login.
+The adapter does not perform QR/SMS login, does not automate security challenges,
+and fails closed on platform verification responses. Search pagination cursors
+are local page:offset values. time_range filtering and nested comments are not
+currently implemented. The upstream web API is unofficial and may change.
+
+Install the adapter-specific dependencies from integrations/xiaohongshu/requirements.txt.
+Never commit the Cookie or store it in query/evidence logs.
+
+## Xiaohongshu Connector V1
+
+Executable implementation: integrations/xiaohongshu/; upstream Spider_XHS is
+pinned as a Git submodule in third_party/Spider_XHS.
+
+Supported operations:
+- search: public note keyword search with page/offset cursor.
+- search_users: public creator search.
+- fetch_user_profile: public creator profile.
+- fetch_user_notes: bounded cursor-based creator-post collection.
+- fetch_document: note detail.
+- fetch_comments: bounded top-level comments and nested replies.
+
+The CLI (./scripts/xhs) orchestrates collection:
+- collect-search: keyword search -> note detail -> optional comments.
+- search-users: find public creator profiles.
+- collect-user: profile -> creator posts -> optional note details/comments.
+- stats, runs, export: inspect and export the local ledger.
+
+Persistence is local SQLite at data/xiaohongshu.sqlite3 by default. The ledger
+stores collection runs, search queries, normalized document metadata, fetched
+note text, comments, creator profiles and media metadata. It does not store
+Cookie/request headers or full upstream HTTP response bodies. Media files are
+not downloaded automatically in V1.
+
+Requests are sequential with a configurable delay and bounded pagination.
+Cookie is supplied by the user after normal login. QR/SMS login and automated
+security challenge handling remain disabled. Search time filters are not
+implemented. Only collect material the account is authorized to access and
+respect platform terms, privacy, rate limits and retention requirements.
+
 ## Error model
 Errors must be structured, non-secret, and attributable to a platform/query. Never log API keys, cookies, authorization headers, or full credential-bearing URLs.
