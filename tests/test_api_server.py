@@ -23,7 +23,8 @@ class ApiServerTests(unittest.TestCase):
     def test_connector_registry_is_exposed(self):
         response = self.client.get("/v1/connectors", headers=self.headers)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["connectors"][0]["id"], "xiaohongshu")
+        ids = {item["id"] for item in response.json()["connectors"]}
+        self.assertEqual(ids, {"xiaohongshu", "zhihu"})
 
     def test_search_requires_query(self):
         response = self.client.post("/v1/search", headers=self.headers, json={"source": "xiaohongshu"})

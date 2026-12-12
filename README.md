@@ -1,13 +1,13 @@
 # Open Intelligence
 
-A self-hostable social-media research MCP. The current production connector is **Xiaohongshu (小红书)**; the connector interface is designed so additional platforms can be added without changing the MCP deployment workflow.
+A self-hostable social-media research MCP. The current production connectors are **Xiaohongshu (小红书)** and **Zhihu (知乎)**; the connector interface is designed so additional platforms can be added without changing the MCP deployment workflow.
 
 - Local MCP over stdio for Codex, Claude Desktop, Cursor, and other MCP clients.
 - Optional authenticated Streamable HTTP API for remote MCP clients.
 - Search, note reading, creator search/profile/posts, bounded comments/replies, and a local SQLite research ledger.
 - Credentials stay on the user's machine. Each user supplies their own Cookie from a normally authenticated session.
 
-> Platform coverage is explicit: this release implements Xiaohongshu only. Other platforms are not advertised as working until their adapters are implemented and tested.
+> Platform coverage is explicit: this release implements Xiaohongshu and Zhihu. Other platforms are not advertised as working until their adapters are implemented and tested.
 
 ## Quick start (macOS / Linux)
 
@@ -29,10 +29,10 @@ git submodule update --init --recursive
 Requires Python 3.10+ (Python 3.11 recommended), Node.js (for the upstream signing runtime), and Git.
 
 ```bash
-./scripts/setup-xhs
+./scripts/setup
 ```
 
-The script creates an isolated `.venv`, installs the pinned connector dependencies, initializes the upstream Spider_XHS submodule, and creates a private `.env` from the example if one does not exist.
+The script creates an isolated `.venv`, initializes the pinned Spider_XHS and zhihu-toolkit submodules, installs both connectors, and creates a private `.env` from the example if one does not exist.
 
 ### 3. Add your own Xiaohongshu Cookie
 
@@ -106,6 +106,21 @@ Replace the example path with the absolute path on your computer, then restart t
 
 The local SQLite ledger defaults to `data/xiaohongshu.sqlite3`; it is private local state and is Git-ignored. Media URLs/metadata are indexed, but media files are not downloaded automatically.
 
+## Zhihu connector
+
+The repository also includes a read-only Zhihu connector backed by the MIT-licensed, pinned [zhihu-toolkit](https://github.com/KrisTHL181/zhihu-toolkit) library.
+
+Configure your own Zhihu login (Cookie input is hidden):
+
+```bash
+./scripts/zhihu-auth
+./scripts/zhihu auth status
+```
+
+Available tools include `zhihu_search`, `zhihu_fetch_document`, `zhihu_search_users`, `zhihu_fetch_user_profile`, and `zhihu_collect_search`. The unified `research_search(source="zhihu", ...)` and `research_collect(source="zhihu", ...)` entry points are also available. See [Zhihu MCP setup](docs/zhihu_mcp_setup.md) for details and limitations.
+
+The Zhihu integration exposes read-only search and fetch operations. It does not expose publishing or social interaction tools, and it does not automate CAPTCHA or anti-bot challenges. Comment collection and resumable search cursors are not enabled in this release.
+
 ## Optional remote MCP (Streamable HTTP)
 
 For clients that cannot launch a local process, the repository also includes an authenticated HTTP service:
@@ -113,7 +128,8 @@ For clients that cannot launch a local process, the repository also includes an 
 ```bash
 cp .env.example .env
 chmod 600 .env
-# Set XHS_COOKIE and a random OPEN_INTELLIGENCE_API_TOKEN (at least 32 characters).
+# Set XHS_COOKIE (if using XHS) and a random OPEN_INTELLIGENCE_API_TOKEN (at least 32 characters).
+# For Zhihu, first run ./scripts/zhihu-auth on the host.
 docker compose up --build -d
 ```
 
@@ -134,4 +150,4 @@ The service binds to `127.0.0.1:8000` by default. Put it behind your own HTTPS r
 .venv/bin/python -m unittest discover -s tests -p 'test_xiaohongshu_*.py' -v
 ```
 
-See [connector details](integrations/xiaohongshu/README.md), [local MCP setup](docs/xiaohongshu_mcp_setup.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+See [Xiaohongshu connector details](integrations/xiaohongshu/README.md), [local MCP setup](docs/xiaohongshu_mcp_setup.md), [Zhihu MCP setup](docs/zhihu_mcp_setup.md), and [third-party notices](THIRD_PARTY_NOTICES.md).

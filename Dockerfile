@@ -10,6 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends nodejs ca-certi
 WORKDIR /app
 COPY integrations/xiaohongshu/requirements.txt /tmp/xhs-requirements.txt
 RUN pip install --no-cache-dir -r /tmp/xhs-requirements.txt
+COPY third_party/zhihu-toolkit /opt/zhihu-toolkit
+RUN pip install --no-cache-dir /opt/zhihu-toolkit
 
 COPY . /app
 RUN mkdir -p /app/data

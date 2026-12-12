@@ -5,7 +5,7 @@
 - Streamable HTTP MCP: `/mcp`
 - Authenticated API: `/v1/*`
 - Public liveness only: `/health`
-- Registered source adapter: `xiaohongshu`
+- Registered source adapters: `xiaohongshu`, `zhihu`
 - Persistent local ledger: `data/xiaohongshu.sqlite3`
 
 Every path except `/health` requires `Authorization: Bearer <OPEN_INTELLIGENCE_API_TOKEN>`.
@@ -13,7 +13,7 @@ The token must be at least 32 characters. The API never returns the token or Coo
 
 ## Local Docker deployment
 
-1. Ensure the existing project-root `.env` contains `XHS_COOKIE`.
+1. Ensure the existing project-root `.env` contains `XHS_COOKIE` if using Xiaohongshu. For Zhihu, configure the host profile with `./scripts/zhihu-auth`; the existing `./data` volume carries that private profile into the container.
 2. Generate or retrieve the API token (the command prints it only when explicitly run):
 
        ./scripts/xhs-api-token
@@ -84,5 +84,5 @@ workers) before scaling beyond one application process.
 
 The generic MCP tools `research_search(source, query, limit)` and
 `research_collect(source, query, limit, include_comments)` use the connector
-registry. The first registered connector is `xiaohongshu`. Other sources are
+registry. The registered connectors are `xiaohongshu` and `zhihu`. Other sources are
 not represented as implemented until their adapters are actually registered.

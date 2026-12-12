@@ -20,6 +20,7 @@ from starlette.routing import Mount, Route
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 load_dotenv(PROJECT_ROOT / ".env", override=False)
+os.environ.setdefault("ZHIHU_CLI_HOME", str(PROJECT_ROOT / "data" / "zhihu-cli"))
 
 from integrations.registry import registry
 from integrations.xiaohongshu.mcp_server import mcp
@@ -120,14 +121,25 @@ async def _run_job(job_id: str):
         ledger.update_job(job_id, "running")
         config = job["config"]
         adapter = registry.create(job["source"])
-        pipeline = XiaohongshuPipeline(adapter, ledger)
         if job["kind"] == "collect_search":
-            result = await pipeline.collect_search(
-                config["query"], limit=config["limit"],
-                fetch_details=config.get("fetch_details", True),
-                include_comments=config.get("include_comments", False),
-                max_comment_pages=config.get("max_comment_pages", 2))
-        elif job["kind"] == "collect_user":
+            if job["source"] == "xiaohongshu":
+                pipeline = XiaohongshuPipeline(adapter, ledger)
+                result = await pipeline.collect_search(
+                    config["query"], limit=config["limit"],
+                    fetch_details=config.get("fetch_details", True),
+                    include_comments=config.get("include_comments", False),
+                    max_comment_pages=config.get("max_comment_pages", 2))
+            elif job["source"] == "zhihu":
+                if config.get("include_comments", False):
+                    raise ValueError("Zhihu comment collection is not enabled in this release.")
+                from integrations.zhihu.pipeline import ZhihuPipeline
+                result = await ZhihuPipeline(adapter, ledger).collect_search(
+                    config["query"], limit=config["limit"],
+                    fetch_details=config.get("fetch_details", True))
+            else:
+                raise ValueError("Unsupported source for search collection.")
+        elif job["kind"] == "collect_user" and job["source"] == "xiaohongshu":
+            pipeline = XiaohongshuPipeline(adapter, ledger)
             result = await pipeline.collect_user(
                 config["url"], max_notes=config["max_notes"],
                 fetch_details=config.get("fetch_details", True),
@@ -144,8 +156,11 @@ async def _run_job(job_id: str):
 
 
 async def _create_job(source: str, kind: str, config: dict):
-    if source != "xiaohongshu":
+    supported = {item["id"] for item in registry.names()}
+    if source not in supported:
         raise ValueError(f"Connector '{source}' is not registered.")
+    if kind == "collect_user" and source != "xiaohongshu":
+        raise ValueError("Creator collection jobs are currently supported only for Xiaohongshu.")
     job_id = str(uuid.uuid4())
     ledger = _ledger()
     try:
@@ -167,11 +182,16 @@ async def create_search_job(request: Request):
         query = str(payload.get("query", "")).strip()
         if not query:
             return JSONResponse({"error": "query is required"}, status_code=400)
-        config = {"query": query, "limit": _parse_limit(payload),
+        source = str(payload.get("source", "xiaohongshu"))
+        include_comments = bool(payload.get("include_comments", False))
+        if source == "zhihu" and include_comments:
+            return JSONResponse({"error": "Zhihu comment collection is not enabled in this release."}, status_code=400)
+        maximum = 50 if source == "zhihu" else 100
+        config = {"query": query, "limit": _parse_limit(payload, maximum=maximum),
                   "fetch_details": bool(payload.get("fetch_details", True)),
-                  "include_comments": bool(payload.get("include_comments", False)),
+                  "include_comments": include_comments,
                   "max_comment_pages": max(1, min(int(payload.get("max_comment_pages", 2)), 10))}
-        job_id = await _create_job(str(payload.get("source", "xiaohongshu")), "collect_search", config)
+        job_id = await _create_job(source, "collect_search", config)
         return JSONResponse({"job_id": job_id, "status": "queued",
                              "status_url": f"/v1/jobs/{job_id}"}, status_code=202)
     except (ValueError, TypeError) as exc:

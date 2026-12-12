@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Collect a Zhihu Cookie through hidden terminal input and save via zhihu-toolkit."""
+from __future__ import annotations
+import getpass
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PYTHON = ROOT / ".venv" / "bin" / "python"
+CLI = ROOT / ".venv" / "bin" / "zhihu"
+if not CLI.exists():
+    raise SystemExit("Run ./scripts/setup-xhs first.")
+os.environ.setdefault("ZHIHU_CLI_HOME", str(ROOT / "data" / "zhihu-cli"))
+Path(os.environ["ZHIHU_CLI_HOME"]).mkdir(parents=True, exist_ok=True)
+try:
+    os.chmod(os.environ["ZHIHU_CLI_HOME"], 0o700)
+except OSError:
+    pass
+print("Paste the Cookie header from your own normally logged-in Zhihu browser session.")
+print("Input is hidden. Do not paste this Cookie into chat, shell commands, or config files.")
+try:
+    cookie = getpass.getpass("Zhihu Cookie: ").strip()
+except (EOFError, KeyboardInterrupt):
+    raise SystemExit("Cancelled.")
+if not cookie or "\n" in cookie or "\r" in cookie:
+    raise SystemExit("A single-line Cookie header is required; nothing saved.")
+result = subprocess.run([str(CLI), "auth", "paste"], input=cookie + "\n", text=True,
+                        cwd=ROOT, env=os.environ.copy(), capture_output=True)
+if result.returncode:
+    print(result.stderr.strip() or result.stdout.strip())
+    raise SystemExit(result.returncode)
+print(result.stdout.strip())
+print("Credential stored in the private local zhihu-toolkit profile directory.")
+status = subprocess.run([str(CLI), "auth", "status"], cwd=ROOT, env=os.environ.copy())
+raise SystemExit(status.returncode)

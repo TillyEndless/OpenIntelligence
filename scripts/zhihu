@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+PYTHON="$ROOT/.venv/bin/python"
+if [ ! -x "$PYTHON" ]; then echo "Run ./scripts/setup first." >&2; exit 1; fi
+cd "$ROOT"
+export ZHIHU_CLI_HOME="${ZHIHU_CLI_HOME:-$ROOT/data/zhihu-cli}"
+exec "$ROOT/.venv/bin/zhihu" "$@"

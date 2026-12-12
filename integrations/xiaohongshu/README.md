@@ -7,7 +7,7 @@ The connector is an Open Intelligence adapter over the upstream `cv-cat/Spider_X
 From the repository root, follow the [main README](../../README.md#quick-start-macos--linux). The one-command installer is:
 
 ```bash
-./scripts/setup-xhs
+./scripts/setup
 ```
 
 Then enter a Cookie from your own normally authenticated session:

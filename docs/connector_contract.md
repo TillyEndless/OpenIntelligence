@@ -49,7 +49,7 @@ Each result must include source_id, platform, query_id, URL, nullable title/auth
 3. GitHub official API / existing GitHub connector.
 4. arXiv public API.
 5. Reddit and X only through authorized access currently available.
-6. Xiaohongshu, Zhihu, Quora via indexed results and user-provided URLs until a compliant, reliable interface is verified.
+6. Quora via indexed results and user-provided URLs until a compliant, reliable interface is verified. Xiaohongshu and Zhihu now have registered local adapters documented below.
 
 ## Xiaohongshu local adapter (V0.1 integration)
 
@@ -103,3 +103,18 @@ respect platform terms, privacy, rate limits and retention requirements.
 
 ## Error model
 Errors must be structured, non-secret, and attributable to a platform/query. Never log API keys, cookies, authorization headers, or full credential-bearing URLs.
+
+
+## Zhihu Connector V1
+
+Executable implementation: `integrations/zhihu/`; upstream `KrisTHL181/zhihu-toolkit` is pinned as a Git submodule in `third_party/zhihu-toolkit` (MIT, commit `35736812c3d21bb6b2850818d2355d4f82b05051`).
+
+Supported operations:
+- Search Zhihu questions and column articles with bounded `max_items`.
+- Read answer, question and column article bodies as Markdown.
+- Search public user profiles and fetch a public user profile.
+- Collect search metadata and optionally fetch full text into the shared SQLite ledger.
+
+Authentication uses a user-provided Cookie saved by the upstream toolkit under `data/zhihu-cli/` with owner-only permissions. The adapter uses `direct_sessions(captcha_handler="ignore")`, a minimum one-request-per-second rate limit, strict HTTPS host validation and bounded result limits. CAPTCHA solving and anti-bot bypass are not performed.
+
+Search cursors and comments are not exposed in V1; the upstream search wrapper does not provide resumable offsets and its recursive comment-reply traversal is not bounded to the required strict limit. The connector exposes read-only MCP tools only.

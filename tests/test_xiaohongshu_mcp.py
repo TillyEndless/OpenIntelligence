@@ -10,6 +10,9 @@ class MCPServerTests(unittest.TestCase):
             "xhs_search_notes", "xhs_search_users", "xhs_fetch_note",
             "xhs_fetch_comments", "xhs_fetch_user_profile", "xhs_fetch_user_notes",
             "xhs_collect_search", "xhs_collect_user", "xhs_ledger_stats",
+            "zhihu_search", "zhihu_fetch_document", "zhihu_search_users",
+            "zhihu_fetch_user_profile", "zhihu_collect_search",
+            "research_search", "research_collect",
         }.issubset(names))
 
 

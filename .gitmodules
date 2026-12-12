@@ -1,3 +1,6 @@
 [submodule "third_party/Spider_XHS"]
 	path = third_party/Spider_XHS
 	url = https://github.com/cv-cat/Spider_XHS.git
+[submodule "third_party/zhihu-toolkit"]
+	path = third_party/zhihu-toolkit
+	url = https://github.com/KrisTHL181/zhihu-toolkit.git

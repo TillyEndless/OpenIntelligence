@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+PYTHON_BIN="${PYTHON:-}"
+if [ -z "$PYTHON_BIN" ]; then
+  for candidate in python3.11 python3.12 python3.13 python3; do
+    if command -v "$candidate" >/dev/null 2>&1; then PYTHON_BIN="$candidate"; break; fi
+  done
+fi
+if [ -z "$PYTHON_BIN" ] || ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+  echo "Python 3.10+ is required." >&2; exit 1
+fi
+"$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else "Python 3.10+ is required")'
+command -v node >/dev/null 2>&1 || { echo "Node.js 18+ is required by Spider_XHS." >&2; exit 1; }
+git submodule update --init --recursive
+[ -f third_party/Spider_XHS/apis/xhs_pc_apis.py ] || { echo "Spider_XHS submodule missing." >&2; exit 1; }
+[ -f third_party/zhihu-toolkit/pyproject.toml ] || { echo "zhihu-toolkit submodule missing." >&2; exit 1; }
+if [ ! -x .venv/bin/python ]; then "$PYTHON_BIN" -m venv .venv; fi
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r integrations/xiaohongshu/requirements.txt
+.venv/bin/python -m pip install -e third_party/zhihu-toolkit
+if [ ! -f .env ]; then cp .env.example .env; chmod 600 .env; fi
+mkdir -p data/zhihu-cli
+chmod 700 data data/zhihu-cli
+echo "Setup complete (Xiaohongshu + Zhihu)."
+echo "Xiaohongshu: ./scripts/xhs set-cookie"
+echo "Zhihu:       ./scripts/zhihu-auth"
+echo "MCP:         ./scripts/xhs-mcp"

@@ -7,7 +7,7 @@ The local stdio MCP server exposes the same adapter and collection pipeline used
 From the repository root:
 
 ```bash
-./scripts/setup-xhs
+./scripts/setup
 ./scripts/xhs set-cookie
 ./scripts/xhs status
 ```
