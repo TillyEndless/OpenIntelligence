@@ -118,3 +118,10 @@ Supported operations:
 Authentication uses a user-provided Cookie saved by the upstream toolkit under `data/zhihu-cli/` with owner-only permissions. The adapter uses `direct_sessions(captcha_handler="ignore")`, a minimum one-request-per-second rate limit, strict HTTPS host validation and bounded result limits. CAPTCHA solving and anti-bot bypass are not performed.
 
 Search cursors and comments are not exposed in V1; the upstream search wrapper does not provide resumable offsets and its recursive comment-reply traversal is not bounded to the required strict limit. The connector exposes read-only MCP tools only.
+
+
+## Reddit Connector V1
+
+Executable implementation: `integrations/reddit/`; dependency: Async PRAW, using Reddit's OAuth Data API in read-only mode. Credentials are per-user `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, and truthful `REDDIT_USER_AGENT` environment variables.
+
+Supports bounded post search, post/body fetch, bounded comment fetch, public user profile fetch, and SQLite collection. Global user search is explicitly unsupported. No write operations or HTML scraping are exposed.

@@ -13,6 +13,7 @@ class MCPServerTests(unittest.TestCase):
             "zhihu_search", "zhihu_fetch_document", "zhihu_search_users",
             "zhihu_fetch_user_profile", "zhihu_collect_search",
             "research_search", "research_collect",
+            "reddit_search_posts", "reddit_fetch_post", "reddit_fetch_user_profile", "reddit_collect_search",
         }.issubset(names))
 
 

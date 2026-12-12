@@ -7,3 +7,5 @@ retry
 aiohttp
 mcp>=1.0,<2
 uvicorn[standard]>=0.30,<1
+
+asyncpraw>=7.8,<9

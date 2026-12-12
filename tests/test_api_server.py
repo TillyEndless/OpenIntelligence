@@ -24,7 +24,7 @@ class ApiServerTests(unittest.TestCase):
         response = self.client.get("/v1/connectors", headers=self.headers)
         self.assertEqual(response.status_code, 200)
         ids = {item["id"] for item in response.json()["connectors"]}
-        self.assertEqual(ids, {"xiaohongshu", "zhihu"})
+        self.assertEqual(ids, {"xiaohongshu", "zhihu", "reddit"})
 
     def test_search_requires_query(self):
         response = self.client.post("/v1/search", headers=self.headers, json={"source": "xiaohongshu"})

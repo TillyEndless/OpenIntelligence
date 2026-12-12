@@ -124,6 +124,45 @@ async def zhihu_collect_search(query: str, limit: int = 20, fetch_details: bool 
         ledger.close(); await adapter.aclose()
 
 @mcp.tool()
+async def reddit_search_posts(query: str, limit: int = 20, subreddit: str = "all",
+                              sort: str = "relevance", time_filter: str = "all") -> dict:
+    """Search public Reddit posts through the official OAuth Data API (read-only)."""
+    from integrations.reddit.adapter import RedditAdapter
+    adapter = RedditAdapter()
+    try: return await adapter.search(query, limit=limit, subreddit=subreddit, sort=sort, time_filter=time_filter)
+    finally: await adapter.aclose()
+
+@mcp.tool()
+async def reddit_fetch_post(url: str, max_comments: int = 100) -> dict:
+    """Fetch a Reddit post and a bounded set of comments by permalink."""
+    from integrations.reddit.adapter import RedditAdapter
+    adapter = RedditAdapter()
+    try: return await adapter.fetch_post(url, max_comments=max_comments)
+    finally: await adapter.aclose()
+
+@mcp.tool()
+async def reddit_fetch_user_profile(username: str) -> dict:
+    """Fetch a public Reddit user profile by username."""
+    from integrations.reddit.adapter import RedditAdapter
+    adapter = RedditAdapter()
+    try: return await adapter.fetch_user_profile(username)
+    finally: await adapter.aclose()
+
+@mcp.tool()
+async def reddit_collect_search(query: str, limit: int = 20, subreddit: str = "all",
+                               sort: str = "relevance", time_filter: str = "all",
+                               fetch_details: bool = True, max_comments: int = 0) -> dict:
+    """Collect bounded Reddit posts, optional text and comments into the shared SQLite ledger."""
+    from integrations.reddit.adapter import RedditAdapter
+    from integrations.reddit.pipeline import RedditPipeline
+    adapter, ledger = RedditAdapter(), SourceLedger()
+    try: return await RedditPipeline(adapter, ledger).collect_search(query, limit=limit,
+        subreddit=subreddit, sort=sort, time_filter=time_filter,
+        fetch_details=fetch_details, max_comments=max_comments)
+    finally:
+        ledger.close(); await adapter.aclose()
+
+@mcp.tool()
 async def research_search(source: str, query: str, limit: int = 20) -> dict:
     """Search a registered Open Intelligence source using the unified connector interface."""
     from integrations.registry import registry
@@ -147,6 +186,8 @@ def main():
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     os.environ.setdefault("ZHIHU_CLI_HOME", str(root / "data" / "zhihu-cli"))
+    from dotenv import load_dotenv
+    load_dotenv(root / ".env", override=False)
     mcp.run(transport="stdio")
 
 if __name__ == "__main__": main()

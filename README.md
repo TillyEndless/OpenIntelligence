@@ -1,13 +1,13 @@
 # Open Intelligence
 
-A self-hostable social-media research MCP. The current production connectors are **Xiaohongshu (小红书)** and **Zhihu (知乎)**; the connector interface is designed so additional platforms can be added without changing the MCP deployment workflow.
+A self-hostable social-media research MCP. The current production connectors are **Xiaohongshu (小红书)**, **Zhihu (知乎)**, and **Reddit**; the connector interface is designed so additional platforms can be added without changing the MCP deployment workflow.
 
 - Local MCP over stdio for Codex, Claude Desktop, Cursor, and other MCP clients.
 - Optional authenticated Streamable HTTP API for remote MCP clients.
 - Search, note reading, creator search/profile/posts, bounded comments/replies, and a local SQLite research ledger.
 - Credentials stay on the user's machine. Each user supplies their own Cookie from a normally authenticated session.
 
-> Platform coverage is explicit: this release implements Xiaohongshu and Zhihu. Other platforms are not advertised as working until their adapters are implemented and tested.
+> Platform coverage is explicit: this release implements Xiaohongshu, Zhihu, and Reddit. Other platforms are not advertised as working until their adapters are implemented and tested.
 
 ## Quick start (macOS / Linux)
 
@@ -32,7 +32,7 @@ Requires Python 3.10+ (Python 3.11 recommended), Node.js (for the upstream signi
 ./scripts/setup
 ```
 
-The script creates an isolated `.venv`, initializes the pinned Spider_XHS and zhihu-toolkit submodules, installs both connectors, and creates a private `.env` from the example if one does not exist.
+The script creates an isolated `.venv`, initializes the pinned Spider_XHS and zhihu-toolkit submodules, installs all connector dependencies, and creates a private `.env` from the example if one does not exist.
 
 ### 3. Add your own Xiaohongshu Cookie
 
@@ -121,6 +121,22 @@ Available tools include `zhihu_search`, `zhihu_fetch_document`, `zhihu_search_us
 
 The Zhihu integration exposes read-only search and fetch operations. It does not expose publishing or social interaction tools, and it does not automate CAPTCHA or anti-bot challenges. Comment collection and resumable search cursors are not enabled in this release.
 
+## Reddit connector
+
+Reddit is integrated through the official Reddit Data API using [Async PRAW](https://asyncpraw.readthedocs.io/), in OAuth read-only mode. Each user must register their own Reddit app and supply its credentials; this connector does not scrape logged-out HTML or use browser cookies.
+
+Add these values to your private `.env`:
+
+```dotenv
+REDDIT_CLIENT_ID=your_app_client_id
+REDDIT_CLIENT_SECRET=your_app_client_secret
+REDDIT_USER_AGENT=macos:open-intelligence:v0.1 (by /u/your_reddit_username)
+```
+
+MCP tools: `reddit_search_posts`, `reddit_fetch_post`, `reddit_fetch_user_profile`, and `reddit_collect_search`. Unified search also supports `research_search(source="reddit", query="AI Infra", limit=10)`. Search supports `subreddit`, `sort`, and `time_filter`; post collection can optionally fetch a bounded number of comments. Global user search is not provided because the supported Data API does not expose a dependable global user-search endpoint.
+
+See [Reddit connector setup](docs/reddit_mcp_setup.md). Reddit API access requires OAuth and is subject to Reddit's Developer Terms, Data API Terms, rate limits, and deletion/retention requirements. Do not use collected Reddit content for model training without Reddit's explicit consent.
+
 ## Optional remote MCP (Streamable HTTP)
 
 For clients that cannot launch a local process, the repository also includes an authenticated HTTP service:
@@ -133,7 +149,7 @@ chmod 600 .env
 docker compose up --build -d
 ```
 
-The service binds to `127.0.0.1:8000` by default. Put it behind your own HTTPS reverse proxy or tunnel before exposing it remotely. Keep the API token and Cookie private; do not expose the service directly to the public internet without TLS and authentication. See [Remote service deployment](docs/remote_service.md).
+The service binds to `127.0.0.1:8000` by default. Reddit OAuth values in `.env` are loaded by the API service and shared MCP tools. Put it behind your own HTTPS reverse proxy or tunnel before exposing it remotely. Keep the API token and Cookie private; do not expose the service directly to the public internet without TLS and authentication. See [Remote service deployment](docs/remote_service.md).
 
 ## Safety, privacy, and platform limits
 

@@ -23,7 +23,8 @@ if [ ! -x .venv/bin/python ]; then "$PYTHON_BIN" -m venv .venv; fi
 if [ ! -f .env ]; then cp .env.example .env; chmod 600 .env; fi
 mkdir -p data/zhihu-cli
 chmod 700 data data/zhihu-cli
-echo "Setup complete (Xiaohongshu + Zhihu)."
+echo "Setup complete (Xiaohongshu + Zhihu + Reddit)."
 echo "Xiaohongshu: ./scripts/xhs set-cookie"
 echo "Zhihu:       ./scripts/zhihu-auth"
+echo "Reddit:      configure REDDIT_CLIENT_ID/SECRET/USER_AGENT in .env"
 echo "MCP:         ./scripts/xhs-mcp"

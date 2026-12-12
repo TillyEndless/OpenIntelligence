@@ -13,3 +13,5 @@ common:
   statuses: [success, partial, empty, blocked, auth_required, unsupported, error]
   persist_raw_content_only_when_permitted: true
   preserve_original_url: true
+
+  reddit: {enabled: true, mode: official_oauth_read_only_data_api, coverage_note: Requires per-user registered Reddit app OAuth credentials; bounded post search/fetch/comments/profile; no write actions; global user search unsupported.}

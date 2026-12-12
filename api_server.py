@@ -55,7 +55,8 @@ def _ledger():
 
 def _safe_error(exc: Exception) -> str:
     message = str(exc).replace("\n", " ").strip()
-    for secret in (os.getenv("XHS_COOKIE", ""), os.getenv("OPEN_INTELLIGENCE_API_TOKEN", "")):
+    for secret in (os.getenv("XHS_COOKIE", ""), os.getenv("OPEN_INTELLIGENCE_API_TOKEN", ""),
+                   os.getenv("REDDIT_CLIENT_SECRET", ""), os.getenv("REDDIT_CLIENT_ID", "")):
         if secret:
             message = message.replace(secret, "[REDACTED]")
     return message[:300] or type(exc).__name__
@@ -136,6 +137,12 @@ async def _run_job(job_id: str):
                 result = await ZhihuPipeline(adapter, ledger).collect_search(
                     config["query"], limit=config["limit"],
                     fetch_details=config.get("fetch_details", True))
+            elif job["source"] == "reddit":
+                from integrations.reddit.pipeline import RedditPipeline
+                result = await RedditPipeline(adapter, ledger).collect_search(
+                    config["query"], limit=config["limit"], subreddit=config.get("subreddit", "all"),
+                    sort=config.get("sort", "relevance"), time_filter=config.get("time_filter", "all"),
+                    fetch_details=config.get("fetch_details", True), max_comments=config.get("max_comments", 0))
             else:
                 raise ValueError("Unsupported source for search collection.")
         elif job["kind"] == "collect_user" and job["source"] == "xiaohongshu":
@@ -186,11 +193,15 @@ async def create_search_job(request: Request):
         include_comments = bool(payload.get("include_comments", False))
         if source == "zhihu" and include_comments:
             return JSONResponse({"error": "Zhihu comment collection is not enabled in this release."}, status_code=400)
-        maximum = 50 if source == "zhihu" else 100
+        maximum = 50 if source in {"zhihu", "reddit"} else 100
         config = {"query": query, "limit": _parse_limit(payload, maximum=maximum),
                   "fetch_details": bool(payload.get("fetch_details", True)),
                   "include_comments": include_comments,
-                  "max_comment_pages": max(1, min(int(payload.get("max_comment_pages", 2)), 10))}
+                  "max_comment_pages": max(1, min(int(payload.get("max_comment_pages", 2)), 10)),
+                  "subreddit": str(payload.get("subreddit", "all")),
+                  "sort": str(payload.get("sort", "relevance")),
+                  "time_filter": str(payload.get("time_filter", "all")),
+                  "max_comments": max(0, min(int(payload.get("max_comments", 0)), 200))}
         job_id = await _create_job(source, "collect_search", config)
         return JSONResponse({"job_id": job_id, "status": "queued",
                              "status_url": f"/v1/jobs/{job_id}"}, status_code=202)
