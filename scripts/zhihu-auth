@@ -1,36 +1,59 @@
 #!/usr/bin/env python3
-"""Collect a Zhihu Cookie through hidden terminal input and save via zhihu-toolkit."""
+"""Save a Zhihu Cookie using hidden terminal input and zhihu-toolkit's parser."""
 from __future__ import annotations
+
 import getpass
 import os
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = ROOT / ".venv" / "bin" / "python"
 CLI = ROOT / ".venv" / "bin" / "zhihu"
 if not CLI.exists():
-    raise SystemExit("Run ./scripts/setup-xhs first.")
+    raise SystemExit("Run ./scripts/setup first.")
+
 os.environ.setdefault("ZHIHU_CLI_HOME", str(ROOT / "data" / "zhihu-cli"))
-Path(os.environ["ZHIHU_CLI_HOME"]).mkdir(parents=True, exist_ok=True)
+home = Path(os.environ["ZHIHU_CLI_HOME"])
+home.mkdir(parents=True, exist_ok=True)
+os.chmod(home, 0o700)
+
+print("Paste the complete Cookie header from your logged-in Zhihu browser session.", flush=True)
+print("Input is hidden (no characters or asterisks will appear). Press Enter when pasted.", flush=True)
+
 try:
-    os.chmod(os.environ["ZHIHU_CLI_HOME"], 0o700)
-except OSError:
-    pass
-print("Paste the Cookie header from your own normally logged-in Zhihu browser session.")
-print("Input is hidden. Do not paste this Cookie into chat, shell commands, or config files.")
-try:
-    cookie = getpass.getpass("Zhihu Cookie: ").strip()
+    raw = getpass.getpass("Zhihu Cookie: ").strip()
 except (EOFError, KeyboardInterrupt):
-    raise SystemExit("Cancelled.")
-if not cookie or "\n" in cookie or "\r" in cookie:
-    raise SystemExit("A single-line Cookie header is required; nothing saved.")
-result = subprocess.run([str(CLI), "auth", "paste"], input=cookie + "\n", text=True,
-                        cwd=ROOT, env=os.environ.copy(), capture_output=True)
-if result.returncode:
-    print(result.stderr.strip() or result.stdout.strip())
-    raise SystemExit(result.returncode)
-print(result.stdout.strip())
-print("Credential stored in the private local zhihu-toolkit profile directory.")
-status = subprocess.run([str(CLI), "auth", "status"], cwd=ROOT, env=os.environ.copy())
-raise SystemExit(status.returncode)
+    raise SystemExit("\nCancelled; no credentials were changed.")
+
+if not raw:
+    raise SystemExit("No Cookie was received. Nothing was saved.")
+if "\n" in raw or "\r" in raw:
+    raise SystemExit("Expected one Cookie header line. Nothing was saved.")
+
+# Save directly through the upstream parser and credential store. Do not spawn
+# the upstream interactive paste command (it reads multiline input until Ctrl+D).
+from zhihu_cli.commands.auth import _parse_pasted_headers
+from zhihu_cli.content.handlers.cache_manager import cache_manager
+
+headers = _parse_pasted_headers(raw)
+cookie = headers.get("Cookie", "")
+names = {part.split("=", 1)[0].strip() for part in cookie.split(";") if "=" in part}
+if not cookie or "z_c0" not in names:
+    raise SystemExit("Cookie parsing failed or required z_c0 is missing. Nothing was saved.")
+
+cache_manager.save_headers(headers)
+# Enforce owner-only permissions on the profile directory and its files.
+os.chmod(cache_manager.cache_dir, 0o700)
+os.chmod(cache_manager.profiles_dir, 0o700)
+for path in [cache_manager.header_file, *cache_manager.profiles_dir.glob("*.json")]:
+    if path.exists():
+        os.chmod(path, 0o600)
+if cache_manager.active_profile_file.exists():
+    os.chmod(cache_manager.active_profile_file, 0o600)
+
+print(f"Saved Zhihu credentials securely ({len(names)} cookies; values not displayed).")
+print("Checking local profile status...")
+result = subprocess.run([str(CLI), "auth", "status"], cwd=ROOT, env=os.environ.copy(),
+                        text=True, capture_output=True)
+print(result.stdout.strip() or result.stderr.strip())
+raise SystemExit(result.returncode)
