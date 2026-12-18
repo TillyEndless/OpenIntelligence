@@ -17,3 +17,5 @@ data/
 *.sqlite3-shm
 *.sqlite3-wal
 xhs-export*.jsonl
+
+/logs/

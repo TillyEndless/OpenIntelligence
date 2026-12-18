@@ -1,0 +1,126 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LABEL_API="app.openintelligence.api"
+LABEL_TUNNEL="app.openintelligence.tunnel"
+AGENTS="$HOME/Library/LaunchAgents"
+LOGS="$ROOT/logs"
+UID_NUM="$(id -u)"
+DOMAIN="gui/$UID_NUM"
+PY="$ROOT/.venv/bin/python"
+API_PLIST="$AGENTS/$LABEL_API.plist"
+TUNNEL_PLIST="$AGENTS/$LABEL_TUNNEL.plist"
+
+find_tunnel_client() {
+  if [ -x /opt/homebrew/bin/tunnel-client ]; then echo /opt/homebrew/bin/tunnel-client; return; fi
+  local found
+  found="$(find /opt/homebrew/Cellar/tunnel-client -path '*/libexec/tunnel-client' -type f 2>/dev/null | sort -V | tail -1 || true)"
+  if [ -n "$found" ] && [ -x "$found" ]; then echo "$found"; return; fi
+  command -v tunnel-client || return 1
+}
+
+write_plists() {
+  local tunnel_bin proxy_url proxy_xml
+  tunnel_bin="$(find_tunnel_client)" || { echo "tunnel-client not found; install it before enabling the remote MCP tunnel." >&2; exit 1; }
+  proxy_url="${https_proxy:-${HTTPS_PROXY:-}}"
+  proxy_xml=""
+  if [ -n "$proxy_url" ]; then
+    proxy_url="$(printf '%s' "$proxy_url" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"
+    proxy_xml="<key>HTTP_PROXY</key><string>$proxy_url</string><key>HTTPS_PROXY</key><string>$proxy_url</string><key>http_proxy</key><string>$proxy_url</string><key>https_proxy</key><string>$proxy_url</string>"
+  fi
+  mkdir -p "$AGENTS" "$LOGS"
+  cat > "$API_PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$LABEL_API</string>
+<key>ProgramArguments</key><array><string>$ROOT/scripts/xhs-api</string></array>
+<key>WorkingDirectory</key><string>$ROOT</string>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>ThrottleInterval</key><integer>10</integer>
+<key>StandardOutPath</key><string>$LOGS/api-server.log</string>
+<key>StandardErrorPath</key><string>$LOGS/api-server.err.log</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>$ROOT/.venv/bin:/opt/homebrew/bin:/usr/bin:/bin</string><key>PYTHONUNBUFFERED</key><string>1</string>$proxy_xml<key>NO_PROXY</key><string>localhost,127.0.0.1</string><key>no_proxy</key><string>localhost,127.0.0.1</string></dict>
+</dict></plist>
+EOF
+  cat > "$TUNNEL_PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$LABEL_TUNNEL</string>
+<key>ProgramArguments</key><array><string>$tunnel_bin</string><string>run</string><string>--profile</string><string>open-intelligence</string></array>
+<key>WorkingDirectory</key><string>$ROOT</string>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>ThrottleInterval</key><integer>10</integer>
+<key>StandardOutPath</key><string>$LOGS/tunnel-client.log</string>
+<key>StandardErrorPath</key><string>$LOGS/tunnel-client.err.log</string>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>$proxy_xml<key>NO_PROXY</key><string>localhost,127.0.0.1</string><key>no_proxy</key><string>localhost,127.0.0.1</string></dict>
+</dict></plist>
+EOF
+  chmod 600 "$API_PLIST" "$TUNNEL_PLIST"
+  plutil -lint "$API_PLIST" "$TUNNEL_PLIST"
+}
+
+bootout_if_loaded() {
+  local label="$1"
+  launchctl bootout "$DOMAIN/$label" >/dev/null 2>&1 || true
+  # launchd teardown is asynchronous; give it a moment before re-bootstrap.
+  for _ in 1 2 3 4 5; do
+    launchctl print "$DOMAIN/$label" >/dev/null 2>&1 || return 0
+    sleep 1
+  done
+}
+
+bootstrap_agent() {
+  local label="$1" plist="$2"
+  if launchctl print "$DOMAIN/$label" >/dev/null 2>&1; then
+    launchctl kickstart -k "$DOMAIN/$label"
+    return
+  fi
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if launchctl bootstrap "$DOMAIN" "$plist"; then return 0; fi
+    sleep 1
+  done
+  echo "Could not bootstrap $label; inspect launchctl print and logs." >&2
+  return 1
+}
+
+case "${1:-status}" in
+  install)
+    [ -x "$PY" ] || { echo "Missing project virtualenv. Run ./scripts/setup first." >&2; exit 1; }
+    write_plists
+    bootout_if_loaded "$LABEL_API"; bootout_if_loaded "$LABEL_TUNNEL"
+    launchctl enable "$DOMAIN/$LABEL_API" || true
+    launchctl enable "$DOMAIN/$LABEL_TUNNEL" || true
+    bootstrap_agent "$LABEL_API" "$API_PLIST"
+    bootstrap_agent "$LABEL_TUNNEL" "$TUNNEL_PLIST"
+    echo "Installed and started Open Intelligence API + MCP tunnel LaunchAgents."
+    ;;
+  start)
+    [ -f "$API_PLIST" ] && [ -f "$TUNNEL_PLIST" ] || { echo "Agents not installed; run ./scripts/oi-service install." >&2; exit 1; }
+    bootstrap_agent "$LABEL_API" "$API_PLIST"
+    bootstrap_agent "$LABEL_TUNNEL" "$TUNNEL_PLIST"
+    ;;
+  restart)
+    [ -f "$API_PLIST" ] && [ -f "$TUNNEL_PLIST" ] || { echo "Agents not installed; run ./scripts/oi-service install." >&2; exit 1; }
+    bootstrap_agent "$LABEL_API" "$API_PLIST"
+    bootstrap_agent "$LABEL_TUNNEL" "$TUNNEL_PLIST"
+    ;;
+  stop)
+    bootout_if_loaded "$LABEL_TUNNEL"; bootout_if_loaded "$LABEL_API"
+    ;;
+  status)
+    for label in "$LABEL_API" "$LABEL_TUNNEL"; do
+      if launchctl print "$DOMAIN/$label" >/dev/null 2>&1; then echo "$label: loaded"; else echo "$label: NOT loaded"; fi
+    done
+    curl -fsS --max-time 3 http://127.0.0.1:8000/health || true
+    echo
+    ;;
+  uninstall)
+    "$0" stop
+    rm -f "$API_PLIST" "$TUNNEL_PLIST"
+    echo "LaunchAgents removed. Project files and credentials were not changed."
+    ;;
+  *) echo "Usage: $0 {install|start|restart|stop|status|uninstall}" >&2; exit 2 ;;
+esac

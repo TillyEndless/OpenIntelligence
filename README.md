@@ -151,6 +151,19 @@ docker compose up --build -d
 
 The service binds to `127.0.0.1:8000` by default. Reddit OAuth values in `.env` are loaded by the API service and shared MCP tools. Put it behind your own HTTPS reverse proxy or tunnel before exposing it remotely. Keep the API token and Cookie private; do not expose the service directly to the public internet without TLS and authentication. See [Remote service deployment](docs/remote_service.md).
 
+### macOS: keep the remote MCP and API services current
+
+For the personal Mac + OpenAI Tunnel setup, install persistent per-user LaunchAgents once:
+
+```bash
+./scripts/oi-service install
+./scripts/oi-service status
+```
+
+This manages the local Streamable HTTP API (`127.0.0.1:8000`) and the existing `open-intelligence` tunnel-client profile. Both start at login and are restarted by macOS if they exit. It does not change the tunnel ID, runtime key, `.env`, Zhihu profile, or local database. To stop/start/restart them, use `./scripts/oi-service stop|start|restart`.
+
+**Use `./scripts/update` instead of plain `git pull`** when updating this Mac. It fast-forwards Git, updates submodules and Python dependencies, then restarts both services so the running MCP tool catalog and API registry cannot remain on stale code. Logs are written under `logs/`.
+
 ## Safety, privacy, and platform limits
 
 - Uses a Cookie supplied by the user from a normally authenticated session.

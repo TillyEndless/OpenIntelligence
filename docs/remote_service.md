@@ -86,3 +86,20 @@ The generic MCP tools `research_search(source, query, limit)` and
 `research_collect(source, query, limit, include_comments)` use the connector
 registry. The registered connectors are `xiaohongshu` and `zhihu`. Other sources are
 not represented as implemented until their adapters are actually registered.
+
+
+## macOS persistent services (personal remote MCP)
+
+The repository includes `scripts/oi-service`, which creates two per-user LaunchAgents:
+
+- `app.openintelligence.api`: starts `scripts/xhs-api` on loopback port 8000.
+- `app.openintelligence.tunnel`: starts the existing `tunnel-client run --profile open-intelligence` process, which launches the combined stdio MCP server defined by the existing tunnel profile.
+
+Install once after `scripts/setup` and tunnel-client configuration:
+
+    ./scripts/oi-service install
+    ./scripts/oi-service status
+
+The LaunchAgents use `RunAtLoad` and `KeepAlive`, so they start at user login and recover after process exit. Use `./scripts/oi-service restart` after manual code changes. Prefer `./scripts/update` for normal updates; it performs a fast-forward pull, updates submodules/dependencies and reinstalls/restarts the LaunchAgents. Logs are stored in the repository's `logs/` directory.
+
+The service manager does not store credentials in plist files. It relies on the existing private `.env`, Zhihu profile under `data/zhihu-cli`, and tunnel runtime key under `~/.config/tunnel-client/open-intelligence/`. Do not commit these files.
